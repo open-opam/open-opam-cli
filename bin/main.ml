@@ -30,7 +30,7 @@ let write_report format (report : O.Report.t) =
   match format with
   | `Text -> code
   | `Json -> (
-      match Wiretype.encode O.Report.json report with
+      match Wiretype.Json.encode O.Report.shape report with
       | Ok json ->
           print_endline json;
           code
@@ -520,7 +520,7 @@ let init yes repository =
         [ "api"; Printf.sprintf "repos/%s/immutable-releases" repository ]
     in
     let immutable =
-      match Wiretype.decode O.Github.immutability_json immutability with
+      match Wiretype.Json.decode O.Github.immutability_shape immutability with
       | Ok (v : O.Github.immutability) -> v.enabled
       | Error _ -> false
     in

@@ -54,10 +54,10 @@ let instant =
 let text = G.string_size ~gen:G.printable (G.int_range 0 20)
 
 let read_back description equal value =
-  match Wiretype.encode description value with
+  match Wiretype.Json.encode description value with
   | Error _ -> false
   | Ok json -> (
-      match Wiretype.decode description json with
+      match Wiretype.Json.decode description json with
       | Ok read -> equal value read
       | Error _ -> false)
 
@@ -117,28 +117,29 @@ let record_tests =
   [
     property "an owners record reads back as written" owner
       (fun (o : R.owner) -> o.repository)
-      (read_back R.owner_json (fun (a : R.owner) (b : R.owner) ->
+      (read_back R.owner_shape (fun (a : R.owner) (b : R.owner) ->
            a.github_repository_id = b.github_repository_id
            && String.equal a.repository b.repository
            && same_status a.status b.status
            && Ptime.equal a.claimed_at b.claimed_at));
     property "a revocation reads back as written" revocation
       (fun (r : R.revocation) -> r.actor)
-      (read_back R.revocation_json (fun (a : R.revocation) (b : R.revocation) ->
+      (read_back R.revocation_shape
+         (fun (a : R.revocation) (b : R.revocation) ->
            same_reason a.reason b.reason
            && String.equal a.actor b.actor
            && String.equal a.evidence b.evidence
            && Ptime.equal a.revoked_at b.revoked_at));
     property "a restoration reads back as written" restoration
       (fun (r : R.restoration) -> r.actor)
-      (read_back R.restoration_json
+      (read_back R.restoration_shape
          (fun (a : R.restoration) (b : R.restoration) ->
            String.equal a.actor b.actor
            && String.equal a.evidence b.evidence
            && Ptime.equal a.restored_at b.restored_at));
     property "a block reads back as written" block
       (fun (b : R.block) -> b.account)
-      (read_back R.block_json (fun (a : R.block) (b : R.block) ->
+      (read_back R.block_shape (fun (a : R.block) (b : R.block) ->
            String.equal a.account b.account
            && String.equal a.actor b.actor
            && String.equal a.evidence b.evidence

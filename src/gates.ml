@@ -95,7 +95,7 @@ let ci_problems mgr ~repository ~commit =
   | Answered pages ->
       let* pages =
         Github.decode
-          (Wiretype.list Github.check_runs_json)
+          (Wiretype.list Github.check_runs_shape)
           ~what:"the commit's checks" pages
       in
       let* status =
@@ -105,7 +105,7 @@ let ci_problems mgr ~repository ~commit =
           ]
       in
       let* status =
-        Github.decode Github.combined_status_json ~what:"the commit's status"
+        Github.decode Github.combined_status_shape ~what:"the commit's status"
           status
       in
       let runs =
@@ -264,7 +264,7 @@ let official_of mgr name =
   | Some listing -> (
       let* entries =
         Github.decode
-          (Wiretype.list Github.directory_entry_json)
+          (Wiretype.list Github.directory_entry_shape)
           ~what:"official opam's versions" listing
       in
       let directories =
@@ -297,7 +297,7 @@ let official_of mgr name =
                               repository))
                   | Some found ->
                       let* found =
-                        Github.decode Github.repository_json
+                        Github.decode Github.repository_shape
                           ~what:"official's repository" found
                       in
                       Ok
@@ -320,7 +320,7 @@ let fork_of mgr (repo : Github.repository) =
         | Some listing ->
             let* entries =
               Github.decode
-                (Wiretype.list Github.directory_entry_json)
+                (Wiretype.list Github.directory_entry_shape)
                 ~what:"the original's files" listing
             in
             Ok
@@ -344,7 +344,7 @@ let name_ownership mgr ~registry ~change ~(repo : Github.repository) names =
           match text with
           | None -> Ok None
           | Some text ->
-              let* owner = Records.decode Records.owner_json ~path text in
+              let* owner = Records.decode Records.owner_shape ~path text in
               Ok (Some owner)
         in
         let* official = official_of mgr name in
@@ -362,7 +362,7 @@ let name_ownership mgr ~registry ~change ~(repo : Github.repository) names =
     | None -> Ok []
     | Some text ->
         let* (_ : Records.block) =
-          Records.decode Records.block_json ~path text
+          Records.decode Records.block_shape ~path text
         in
         Ok [ Name_ownership.Blocked { account = repo.owner.login; registry } ]
   in
@@ -454,7 +454,7 @@ let tag_object mgr ~repository ~tag ~commit =
     let* text =
       Tools.gh mgr [ "api"; Printf.sprintf "repos/%s/%s" repository path ]
     in
-    Github.decode Github.git_ref_json ~what text
+    Github.decode Github.git_ref_shape ~what text
   in
   let* (named : Github.git_ref) =
     read ("git/ref/tags/" ^ tag) "the tag's ref"
@@ -530,13 +530,13 @@ let release mgr ~fs ~observe ~registry ~repository ~tag ~change =
           }
     | Some repo, Some found_release, Some commit -> (
         let* repo =
-          Github.decode Github.repository_json ~what:"the repository" repo
+          Github.decode Github.repository_shape ~what:"the repository" repo
         in
         let* found_release =
-          Github.decode Github.release_json ~what:"the release" found_release
+          Github.decode Github.release_shape ~what:"the release" found_release
         in
         let* commit =
-          Github.decode Github.commit_json ~what:"the tag's commit" commit
+          Github.decode Github.commit_shape ~what:"the tag's commit" commit
         in
         let commit = commit.sha in
         let* named, tag_object = tag_object mgr ~repository ~tag ~commit in
@@ -577,7 +577,7 @@ let release mgr ~fs ~observe ~registry ~repository ~tag ~change =
           | None -> Ok None
           | Some json ->
               let* v =
-                Github.decode Github.verification_json ~what:"the attestation"
+                Github.decode Github.verification_shape ~what:"the attestation"
                   json
               in
               Ok (Some v)
@@ -682,16 +682,16 @@ let request mgr ~observe ~(change : change) records =
                 each ([ Revocation.No_release release_name ] :: found) rest
             | Some repo, Some release ->
                 let* (repo : Github.repository) =
-                  Github.decode Github.repository_json ~what:"the repository"
+                  Github.decode Github.repository_shape ~what:"the repository"
                     repo
                 in
                 let* (release : Github.release) =
-                  Github.decode Github.release_json ~what:"the release" release
+                  Github.decode Github.release_shape ~what:"the release" release
                 in
                 let owner_path = Layout.path (Owner name) in
                 let* owner =
                   let* text = show change.base owner_path in
-                  decode_opt Records.owner_json owner_path text
+                  decode_opt Records.owner_shape owner_path text
                 in
                 let owned =
                   match (owner : Records.owner option) with
@@ -703,7 +703,7 @@ let request mgr ~observe ~(change : change) records =
                 in
                 let* revocation =
                   let* text = show change.base revocation_path in
-                  decode_opt Records.revocation_json revocation_path text
+                  decode_opt Records.revocation_shape revocation_path text
                 in
                 let* restoration =
                   show change.base
@@ -848,14 +848,14 @@ let before_release mgr ~observe ~registry ~repository ~version ~commit ~archive
   | None -> Ok [ judged observe (proof [ Not_found repository ]) ]
   | Some repo ->
       let* repo =
-        Github.decode Github.repository_json ~what:"the repository" repo
+        Github.decode Github.repository_shape ~what:"the repository" repo
       in
       let* immutability =
         Tools.gh mgr
           [ "api"; Printf.sprintf "repos/%s/immutable-releases" repository ]
       in
       let* immutability =
-        Github.decode Github.immutability_json ~what:"immutable releases"
+        Github.decode Github.immutability_shape ~what:"immutable releases"
           immutability
       in
       let setup =
