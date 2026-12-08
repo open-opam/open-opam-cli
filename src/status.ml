@@ -28,7 +28,7 @@ let entries mgr path =
   | Some listing ->
       let* entries =
         Github.decode
-          (Wiretype.list Github.directory_entry_json)
+          (Wiretype.list Github.directory_entry_shape)
           ~what:path listing
       in
       Ok (List.map (fun (e : Github.directory_entry) -> e.name) entries)
@@ -40,7 +40,7 @@ let package mgr ~registry ~(repo : Github.repository) name =
   | None -> Ok { name; versions = []; owner = None }
   | Some text ->
       let* (owner : Records.owner) =
-        Records.decode Records.owner_json ~path text
+        Records.decode Records.owner_shape ~path text
       in
       if owner.github_repository_id <> repo.id then
         Ok { name; versions = []; owner = Some owner.repository }
@@ -72,7 +72,7 @@ let package mgr ~registry ~(repo : Github.repository) name =
                 | None -> Ok None
                 | Some text ->
                     let* record =
-                      Records.decode Records.revocation_json ~path text
+                      Records.decode Records.revocation_shape ~path text
                     in
                     Ok (Some record)
               in
@@ -91,7 +91,7 @@ let package mgr ~registry ~(repo : Github.repository) name =
 let of_repository mgr ~registry ~repository =
   let* repo = Tools.gh mgr [ "api"; Printf.sprintf "repos/%s" repository ] in
   let* repo =
-    Github.decode Github.repository_json ~what:"the repository" repo
+    Github.decode Github.repository_shape ~what:"the repository" repo
   in
   let* files = entries mgr (Printf.sprintf "repos/%s/contents" repository) in
   let names =
@@ -126,7 +126,7 @@ let of_repository mgr ~registry ~repository =
   in
   let* pulls =
     Github.decode
-      (Wiretype.list Github.open_pull_request_json)
+      (Wiretype.list Github.open_pull_request_shape)
       ~what:"the open pull requests" pulls
   in
   (* publish and revoke write the release on a line of the body, while a branch

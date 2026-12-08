@@ -292,7 +292,7 @@ let owner_record ~(repository : Github.repository) ~claimed_at =
       claimed_at;
     }
   in
-  match Wiretype.encode Records.owner_json record with
+  match Wiretype.Json.encode Records.owner_shape record with
   | Ok json -> Ok (json ^ "\n")
   | Error e -> Error (Wiretype.Unwritable.to_string e)
 

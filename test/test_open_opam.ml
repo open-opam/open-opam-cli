@@ -217,7 +217,7 @@ let record_tests =
         let document =
           {|{"github_repository_id": 1405551708, "repository": "owner/name", "official": false, "status": "active", "claimed_at": "2026-11-06T00:00:00Z"}|}
         in
-        match Wiretype.decode R.owner_json document with
+        match Wiretype.Json.decode R.owner_shape document with
         | Error problems ->
             Alcotest.fail
               (String.concat "; "
@@ -231,14 +231,14 @@ let record_tests =
         Alcotest.(check bool)
           "refused" true
           (Result.is_error
-             (Wiretype.decode R.owner_json
+             (Wiretype.Json.decode R.owner_shape
                 {|{"repository": "o/r", "official": false, "status": "active", "claimed_at": "2026-11-06T00:00:00Z"}|})));
     Alcotest.test_case "a revocation's reasons use their words" `Quick
       (fun () ->
         Alcotest.(check bool)
           "read" true
           (Result.is_ok
-             (Wiretype.decode R.revocation_json
+             (Wiretype.Json.decode R.revocation_shape
                 {|{"reason": "official-conflict", "actor": "sync", "evidence": "https://example.com", "revoked_at": "2026-11-06T00:00:00Z"}|})));
   ]
 
@@ -262,12 +262,12 @@ let report_tests =
                 [ { code = "no_test"; message = "no test" } ];
             ]
         in
-        match Wiretype.encode Report.json report with
+        match Wiretype.Json.encode Report.shape report with
         | Error e -> Alcotest.fail (Wiretype.Unwritable.to_string e)
         | Ok json ->
             Alcotest.(check bool)
               "round trip" true
-              (Result.is_ok (Wiretype.decode Report.json json)));
+              (Result.is_ok (Wiretype.Json.decode Report.shape json)));
   ]
 
 let temporary_directory_tests =

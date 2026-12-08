@@ -206,7 +206,7 @@ let generation_tests =
         match R.owner_record ~repository ~claimed_at:instant with
         | Error reason -> Alcotest.fail reason
         | Ok json -> (
-            match Wiretype.decode Open_opam.Records.owner_json json with
+            match Wiretype.Json.decode Open_opam.Records.owner_shape json with
             | Error _ -> Alcotest.fail "did not read back"
             | Ok owner ->
                 Alcotest.(check int) "id" 42 owner.github_repository_id));
@@ -243,7 +243,7 @@ let generation_tests =
 
 (* Built from GitHub's JSON, so the words are read as they are in a run. *)
 let decoded description json =
-  match Wiretype.decode description json with
+  match Wiretype.Json.decode description json with
   | Ok value -> value
   | Error problems ->
       Alcotest.failf "%s: %s" json
@@ -252,7 +252,7 @@ let decoded description json =
 let run ?(conclusion = {|"success"|}) ?(status = "completed") name : G.check_run
     =
   let runs : G.check_runs =
-    decoded G.check_runs_json
+    decoded G.check_runs_shape
       (Printf.sprintf
          {|{"check_runs":[{"name":"%s","status":"%s","conclusion":%s}]}|} name
          status conclusion)
@@ -263,7 +263,7 @@ let run ?(conclusion = {|"success"|}) ?(status = "completed") name : G.check_run
 
 let state context state : G.commit_status =
   let status : G.combined_status =
-    decoded G.combined_status_json
+    decoded G.combined_status_shape
       (Printf.sprintf {|{"statuses":[{"context":"%s","state":"%s"}]}|} context
          state)
   in

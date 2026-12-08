@@ -20,7 +20,7 @@ let look_up mgr ~repository ~tag =
   | Refused _ -> Ok Not_released
   | Answered json ->
       let* (view : Github.release_view) =
-        Github.decode Github.release_view_json ~what:"the release" json
+        Github.decode Github.release_view_shape ~what:"the release" json
       in
       Ok (if view.is_draft then Draft else Published)
 

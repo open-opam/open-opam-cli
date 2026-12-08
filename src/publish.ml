@@ -162,7 +162,7 @@ let propose mgr ~fs ~observe ~registry ~clone ~branch ~title ~body ~files =
     in
     let* open_ =
       Github.decode
-        (Wiretype.list Github.pull_request_json)
+        (Wiretype.list Github.pull_request_shape)
         ~what:"the open pull requests" open_
     in
     match open_ with
@@ -259,7 +259,7 @@ let open_pull_request mgr ~fs ~observe ~registry ~repository ~tag
       Ok (Proposed proposed)
 
 let encode description what value =
-  match Wiretype.encode description value with
+  match Wiretype.Json.encode description value with
   | Ok json -> Ok (json ^ "\n")
   | Error e ->
       Error
@@ -280,7 +280,7 @@ let revoke mgr ~fs ~observe ~registry ~repository ~tag ~undo ~now =
   | None -> Ok (Error (Revocation.No_release release_name))
   | Some release -> (
       let* (release : Github.release) =
-        Github.decode Github.release_json ~what:"the release" release
+        Github.decode Github.release_shape ~what:"the release" release
       in
       let* listing =
         Tools.gh mgr
@@ -288,7 +288,7 @@ let revoke mgr ~fs ~observe ~registry ~repository ~tag ~undo ~now =
       in
       let* entries =
         Github.decode
-          (Wiretype.list Github.directory_entry_json)
+          (Wiretype.list Github.directory_entry_shape)
           ~what:"the release's files" listing
       in
       observe (Step.Finished (Release_files { tag; repository }));
@@ -321,7 +321,7 @@ let revoke mgr ~fs ~observe ~registry ~repository ~tag ~undo ~now =
                   | None -> Ok None
                   | Some text ->
                       let* r =
-                        Records.decode Records.revocation_json ~path text
+                        Records.decode Records.revocation_shape ~path text
                       in
                       Ok (Some r)
                 in
@@ -414,10 +414,10 @@ let revoke mgr ~fs ~observe ~registry ~repository ~tag ~undo ~now =
             | (name, _) :: rest ->
                 let* record =
                   if undo then
-                    encode Records.restoration_json "The restoration"
+                    encode Records.restoration_shape "The restoration"
                       (Revocation.author_restoration ~repository ~tag ~now)
                   else
-                    encode Records.revocation_json "The revocation"
+                    encode Records.revocation_shape "The revocation"
                       (Revocation.author_revocation ~repository ~tag ~now)
                 in
                 let path =

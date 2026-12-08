@@ -133,7 +133,7 @@ let author_restoration ~repository ~tag ~now : Records.restoration =
 let differs path expected = [ Record_differs { path; expected } ]
 
 let check_revocation ~path ~repository ~tag text =
-  match Wiretype.decode Records.revocation_json text with
+  match Wiretype.Json.decode Records.revocation_shape text with
   | Error _ -> differs path "not a revocation record"
   | Ok r -> (
       let evidence = release_url ~repository ~tag in
@@ -148,7 +148,7 @@ let check_revocation ~path ~repository ~tag text =
           else [])
 
 let check_restoration ~path ~repository ~tag text =
-  match Wiretype.decode Records.restoration_json text with
+  match Wiretype.Json.decode Records.restoration_shape text with
   | Error _ -> differs path "not a restoration record"
   | Ok r ->
       let evidence = release_url ~repository ~tag in

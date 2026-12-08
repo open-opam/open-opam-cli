@@ -36,7 +36,7 @@ let words parse = Wiretype.map ~parse Wiretype.string
 
 type object_type = Commit | Tag | Other_object of string
 
-let object_type_json =
+let object_type_shape =
   words (function
     | "commit" -> Commit
     | "tag" -> Tag
@@ -44,7 +44,7 @@ let object_type_json =
 
 type git_object = {
   sha : string;
-  type_ : object_type; [@key "type"] [@with object_type_json]
+  type_ : object_type; [@key "type"] [@with object_type_shape]
 }
 [@@deriving wiretype]
 
@@ -53,12 +53,12 @@ type directory_entry = { name : string } [@@deriving wiretype]
 type immutability = { enabled : bool } [@@deriving wiretype]
 type run_status = Completed | Not_completed of string
 
-let run_status_json =
+let run_status_shape =
   words (function "completed" -> Completed | other -> Not_completed other)
 
 type conclusion = Success | Neutral | Skipped | Other_conclusion of string
 
-let conclusion_json =
+let conclusion_shape =
   words (function
     | "success" -> Success
     | "neutral" -> Neutral
@@ -67,21 +67,21 @@ let conclusion_json =
 
 type check_run = {
   name : string;
-  status : run_status; [@with run_status_json]
-  conclusion : conclusion option; [@with conclusion_json]
+  status : run_status; [@with run_status_shape]
+  conclusion : conclusion option; [@with conclusion_shape]
 }
 [@@deriving wiretype]
 
 type check_runs = { check_runs : check_run list } [@@deriving wiretype]
 type state = Success | Pending | Other_state of string
 
-let state_json =
+let state_shape =
   words (function
     | "success" -> Success
     | "pending" -> Pending
     | other -> Other_state other)
 
-type commit_status = { context : string; state : state [@with state_json] }
+type commit_status = { context : string; state : state [@with state_shape] }
 [@@deriving wiretype]
 
 type combined_status = { statuses : commit_status list } [@@deriving wiretype]
@@ -111,7 +111,7 @@ type open_pull_request = { title : string; url : string; body : string }
 [@@deriving wiretype]
 
 let decode description ~what text =
-  match Wiretype.decode description text with
+  match Wiretype.Json.decode description text with
   | Ok value -> Ok value
   | Error problems ->
       Error

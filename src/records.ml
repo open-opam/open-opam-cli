@@ -37,7 +37,7 @@ type block = {
 [@@deriving wiretype]
 
 let decode description ~path text =
-  match Wiretype.decode description text with
+  match Wiretype.Json.decode description text with
   | Ok value -> Ok value
   | Error problems ->
       Error
